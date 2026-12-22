@@ -1,0 +1,13 @@
+# Tela (barra e painel)
+PySide6-Essentials>=6.8,<7
+# Ouvir: microfone e transcrição no próprio PC
+sounddevice>=0.5,<1
+faster-whisper>=1.2,<2
+# Falar: voz no próprio PC
+piper-tts>=1.9,<2
+# Chaves no cofre de credenciais do Windows
+keyring>=25,<26
+# Modelo na nuvem (opcional, só é usado se você ativar)
+anthropic>=2.0,<3
+# Testes
+pytest>=9,<10

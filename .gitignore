@@ -1,0 +1,14 @@
+# Ambiente e arquivos do Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Nada pessoal entra no GitHub
+.env
+*.db
+*.db-shm
+*.db-wal
+config.json
+AstroDados/
+*.onnx
