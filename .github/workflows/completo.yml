@@ -1,0 +1,31 @@
+# Testa a voz e a IA local de verdade. Baixa vários GB, então só roda quando essas partes mudam.
+name: Voz e IA local
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["astro/voz/**", "astro/modelos/ollama.py", "testes/test_completo.py", ".github/workflows/completo.yml"]
+permissions:
+  contents: read
+jobs:
+  voz:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q -s testes/test_completo.py
+        env: { ASTRO_TESTAR_VOZ: "1", PYTHONUTF8: "1" }
+  ia-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: python -m pip install pytest numpy
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: ollama pull qwen3.5:4b
+      - run: python -m pytest -q -s testes/test_completo.py
+        env: { ASTRO_TESTAR_OLLAMA: "1" }
