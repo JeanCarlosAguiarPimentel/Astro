@@ -1,4 +1,4 @@
-"""CLAUDE: modelo na nuvem, opcional e pago por uso. A conversa sai do PC."""
+"""CLAUDE: modelo na nuvem, pago por uso. A conversa sai do PC."""
 import anthropic
 
 from astro.formatos import ErroDoModelo, Pedido, Resposta
@@ -18,11 +18,11 @@ class ModeloClaude:
         try:
             return funcao(**dados)
         except anthropic.AuthenticationError:
-            raise ErroDoModelo("A chave do Claude não foi aceita. Confira a chave no painel.") from None
+            raise ErroDoModelo("A chave do Claude não foi aceita. Confira a chave no orquestrador.") from None
         except anthropic.PermissionDeniedError:
             raise ErroDoModelo("Essa chave não tem permissão para usar esse modelo.") from None
         except anthropic.NotFoundError:
-            raise ErroDoModelo(f"O modelo {self.modelo} não existe. Confira o nome no painel.") from None
+            raise ErroDoModelo(f"O modelo {self.modelo} não está disponível para a sua chave.") from None
         except anthropic.RateLimitError:
             raise ErroDoModelo("O limite de uso do Claude foi atingido. Tente daqui a pouco.") from None
         except anthropic.APIStatusError as erro:
@@ -30,7 +30,7 @@ class ModeloClaude:
         except anthropic.APIConnectionError:
             raise ErroDoModelo("Não consegui falar com o Claude. Confira a internet.") from None
         except (anthropic.AnthropicError, TypeError):
-            raise ErroDoModelo("Falta a chave do Claude. Cole a chave no painel, na aba Modelo.") from None
+            raise ErroDoModelo("Falta a chave do Claude. Cole a chave no orquestrador, na aba IA.") from None
 
     def responder(self, pacote):
         mensagens = [{"role": "user" if m.autor == "usuario" else "assistant", "content": m.texto}
@@ -40,13 +40,14 @@ class ModeloClaude:
             mensagens.append({"role": "user", "content": [
                 {"type": "tool_result", "tool_use_id": p.id, "content": r}
                 for p, r in zip(resposta.pedidos, resultados)]})
+        # Se o modelo recusar por engano, a própria API tenta outro modelo Claude. O Haiku não tem essa opção.
+        extra = {} if "haiku" in self.modelo else {
+            "betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
         r = self._chamar(
             self._cliente.beta.messages.create, model=self.modelo, max_tokens=16000,
             system=pacote.sistema, messages=mensagens, output_config={"effort": "low"},
             tools=[{"name": f.nome, "description": f.descricao, "input_schema": f.esquema()}
-                   for f in pacote.ferramentas],
-            # Se o modelo recusar por engano, a própria API tenta outro modelo Claude.
-            betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+                   for f in pacote.ferramentas], **extra)
         texto = " ".join(b.text for b in r.content if b.type == "text").strip()
         if r.stop_reason == "tool_use":
             return Resposta(texto, [Pedido(b.name, dict(b.input), b.id) for b in r.content if b.type == "tool_use"],

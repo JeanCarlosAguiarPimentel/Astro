@@ -10,7 +10,7 @@ RSS = """<rss><channel><item><title>Manchete de {0}</title><description>Resumo d
 </channel></rss>"""
 
 
-def internet_falsa(url, dados=None, limite=0, tempo=0):
+def internet_falsa(url, limite=0, tempo=0):
     """Responde como os sites de verdade, sem usar a internet. Ainda passa pela lista de sites."""
     rede.conferir(url)
     if "geocoding" in url:

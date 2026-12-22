@@ -1,13 +1,10 @@
 """Testes com os modelos de verdade. Baixam arquivos grandes, então só rodam quando pedidos:
 
     ASTRO_TESTAR_VOZ=1    fala com o Piper e confere se o faster-whisper entende
-    ASTRO_TESTAR_OLLAMA=1 conversa com o modelo local (o Ollama precisa estar aberto)
 """
 import os
 
 import pytest
-
-from conftest import falas
 
 FRASE = "Bom dia, quais são as minhas tarefas de hoje?"
 
@@ -32,19 +29,3 @@ def test_o_que_o_astro_fala_ele_mesmo_entende(tmp_path):
         texto = ouvido.transcrever(som, "Astro")
         print(voz, "->", texto)
         assert "tarefas" in texto.lower()
-
-
-@pytest.mark.skipif(not os.environ.get("ASTRO_TESTAR_OLLAMA"), reason="só quando pedido")
-def test_conversa_com_o_modelo_local(criar):
-    from astro.nucleo.orquestrador import criar_modelo
-    from astro.seguranca import rede
-    orq = criar(baixar=rede.baixar)
-    orq._criar_modelo = criar_modelo
-    print(orq.testar_modelo(orq.cfg))
-    falas(orq, "lembre que meu cachorro se chama Thor")
-    resposta = falas(orq, "Qual é o nome do meu cachorro?")
-    print(resposta)
-    assert "thor" in " ".join(resposta).lower()
-    resposta = falas(orq, "Preciso não esquecer de comprar ração. Coloque isso na minha lista de tarefas, por favor.")
-    print(resposta, orq.cofre.tarefas(), orq.banco.acoes())
-    assert any("ração" in t.lower() for t in orq.cofre.tarefas())

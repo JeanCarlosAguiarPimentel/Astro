@@ -16,7 +16,7 @@ class ModeloFalso:
             r = self._respostas.pop(0)
             return r if isinstance(r, Resposta) else Resposta(texto=r)
         return Resposta(texto="Estou sem IA ligada, então só entendo os comandos prontos: hora, clima, "
-                              "tarefas, notícias e lembretes. Escolha um modelo no painel para conversar.")
+                              "tarefas, notícias e lembretes. Escolha uma IA no orquestrador para conversar.")
 
     def testar(self):
         return "Modo sem IA: só os comandos prontos funcionam."

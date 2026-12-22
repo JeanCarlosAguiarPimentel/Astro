@@ -71,7 +71,7 @@ def test_painel_salva_e_restaura(criar, tmp_path):
     painel.mudou.connect(lambda: avisos.append(1))
     painel.nome.setText("Órion")
     painel.voz.setCurrentIndex(1)
-    painel.em_uso.setCurrentIndex(painel.em_uso.findData("sem_ia"))
+    painel.ias["sem_ia"].setChecked(True)
     painel.salvar()
     assert avisos and orq.cfg["geral"]["nome_do_astro"] == "Órion"
     assert orq.cfg["voz"]["voz"] == "pt_BR-jeff-medium" and orq.cfg["modelo"]["em_uso"] == "sem_ia"
@@ -81,4 +81,21 @@ def test_painel_salva_e_restaura(criar, tmp_path):
     from astro.nucleo.configuracao import padrao
     painel._preencher(padrao())
     painel.salvar()
-    assert orq.cfg == padrao()
+    assert orq.cfg == {**padrao(), "modelo": {"em_uso": "sem_ia", "nuvem_autorizada": False}}
+    assert "desligado" in painel.estado.text()          # sem autorização, o Claude não liga
+
+
+def test_orquestrador_troca_a_ia_e_guarda_a_chave(criar, tmp_path, monkeypatch):
+    from astro.seguranca import chaves
+    cofre = {}
+    monkeypatch.setattr(chaves, "ler", lambda nome: cofre.get(nome, ""))
+    monkeypatch.setattr(chaves, "salvar", cofre.__setitem__)
+    orq = criar()
+    orq.confirmar = lambda pergunta: True
+    painel = Painel(orq, Fala(tmp_path))
+    painel.ias["claude-sonnet-5-6"].setChecked(True)
+    painel.chave.setText("chave-de-teste")
+    painel.salvar()
+    assert orq.cfg["modelo"] == {"em_uso": "claude-sonnet-5-6", "nuvem_autorizada": True}
+    assert cofre == {"claude": "chave-de-teste"} and painel.chave.text() == ""
+    assert "chave-de-teste" not in orq.config.arquivo.read_text(encoding="utf-8")

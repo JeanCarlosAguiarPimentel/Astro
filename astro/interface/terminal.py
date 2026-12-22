@@ -2,10 +2,10 @@
 import copy
 
 from astro.memoria import copia
-from astro.nucleo.configuracao import MODELOS
+from astro.nucleo.configuracao import IAS
 
 AJUDA = """Escreva o que quiser, ou use:
-  /modelo ollama | claude | sem_ia   troca a IA sem perder a memória
+  /ia          mostra as IAs; /ia e o nome troca, sem perder a memória
   /nova        começa outra conversa
   /conversas   lista as conversas guardadas
   /acoes       mostra o que foi pedido, permitido e negado
@@ -38,10 +38,14 @@ def rodar(orq):
 
 def _comando(orq, frase):
     nome, _, valor = frase.partition(" ")
-    if nome == "/modelo" and valor in MODELOS:
+    if nome == "/ia" and valor not in IAS:
+        for codigo, (titulo, explicacao) in IAS.items():
+            print(f"  {'*' if codigo == orq.cfg['modelo']['em_uso'] else ' '} {codigo:18} {titulo}. {explicacao}")
+        print("Para trocar: /ia claude-sonnet-5-6")
+    elif nome == "/ia":
         novo = copy.deepcopy(orq.cfg)
         novo["modelo"]["em_uso"] = valor
-        print(f"Agora uso: {MODELOS[valor]}. A memória continua a mesma." if orq.aplicar(novo) else "Nada mudou.")
+        print(f"Agora uso: {IAS[valor][0]}. A memória continua a mesma." if orq.aplicar(novo) else "Nada mudou.")
     elif nome == "/nova":
         orq.conversa = orq.banco.nova_conversa()
         print("Conversa nova.")

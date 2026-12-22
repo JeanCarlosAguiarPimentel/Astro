@@ -1,4 +1,4 @@
-"""PAINEL: os ajustes do Astro em seis abas. Ele só edita a configuração; quem aplica é o núcleo."""
+"""ORQUESTRADOR DO ASTRO: a janela que escolhe a IA e ajusta o resto, em seis abas. Ela só edita a configuração; quem aplica é o núcleo."""
 import copy
 import threading
 
@@ -6,13 +6,13 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QColorDialog, QComboBox, QDialog, QFormLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QPushButton, QSlider, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget,
-                               QVBoxLayout, QWidget)
+                               QPushButton, QRadioButton, QSlider, QTableWidget, QTableWidgetItem,
+                               QTabWidget, QVBoxLayout, QWidget)
 
 from astro.formatos import ErroDoModelo
 from astro.interface.tema import Tema
 from astro.memoria import copia
-from astro.nucleo.configuracao import MODELOS, OUVIDOS, VOZES, erros, padrao
+from astro.nucleo.configuracao import IAS, OUVIDOS, VOZES, erros, padrao
 from astro.seguranca import chaves
 
 FUNCOES = {"ver_hora": "Ver a hora", "ver_clima": "Ver o clima (internet)", "ver_noticias": "Ver notícias (internet)",
@@ -35,10 +35,10 @@ class Painel(QDialog):
     def __init__(self, orq, fala):
         super().__init__(None, Qt.Window)
         self.orq, self.fala = orq, fala
-        self.setWindowTitle("Ajustes do Astro")
+        self.setWindowTitle("Orquestrador do Astro")
         self.resize(760, 600)
         self.abas = QTabWidget()
-        for titulo, montar in (("Geral", self._geral), ("Voz", self._voz), ("Modelo", self._modelo),
+        for titulo, montar in (("IA", self._ia), ("Geral", self._geral), ("Voz", self._voz),
                                ("Memória", self._memoria), ("Permissões", self._permissoes),
                                ("Visual", self._visual)):
             pagina = QWidget()
@@ -108,28 +108,39 @@ class Painel(QDialog):
         linha.addWidget(numero)
         return regua, linha
 
-    def _modelo(self, pagina):
-        f = QFormLayout(pagina)
-        self.em_uso = QComboBox()
-        for codigo, nome in MODELOS.items():
-            self.em_uso.addItem(nome, codigo)
-        self.ollama, self.claude, self.chave = QLineEdit(), QLineEdit(), QLineEdit()
-        self.contexto = QSpinBox(minimum=4096, maximum=131072, singleStep=4096)
-        self.chave.setEchoMode(QLineEdit.Password)
-        self.chave.setPlaceholderText("Cole aqui para trocar; deixe vazio para manter")
+    def _ia(self, pagina):
+        v = QVBoxLayout(pagina)
+        v.addWidget(QLabel("Qual IA o Astro deve usar?"))
+        self.ias = {}
+        for codigo, (nome, explicacao) in IAS.items():
+            self.ias[codigo] = QRadioButton(nome)
+            v.addWidget(self.ias[codigo])
+            detalhe = _aviso(explicacao)
+            detalhe.setIndent(28)              # alinhado com o nome da IA
+            v.addWidget(detalhe)
+        self.chave = QLineEdit(echoMode=QLineEdit.Password)
         self.testar_modelo = QPushButton("Testar conexão", clicked=self._testar_modelo)
+        apagar = QPushButton("Apagar a chave", clicked=self._apagar_chave)
         self.res_modelo = _aviso("")
-        apagar = QPushButton("Apagar a chave guardada", clicked=self._apagar_chave)
-        f.addRow("IA em uso", self.em_uso)
-        f.addRow("Modelo do Ollama", self.ollama)
-        f.addRow("Texto por vez (tokens)", self.contexto)
-        f.addRow("Modelo do Claude", self.claude)
-        f.addRow("Chave do Claude", self.chave)
-        f.addRow("", apagar)
-        f.addRow(self.testar_modelo, self.res_modelo)
-        f.addRow(_aviso("Trocar de IA não apaga a memória: ela fica no seu PC e vai junto com cada pergunta. O Claude "
-                        "roda na nuvem, então a conversa sai do seu PC, e o Astro pede a sua confirmação antes. "
-                        "A chave fica no cofre de credenciais do Windows."))
+        linha = QHBoxLayout()
+        linha.addWidget(QLabel("Chave do Claude"))
+        linha.addWidget(self.chave, 1)
+        linha.addWidget(apagar)
+        v.addSpacing(10)
+        v.addLayout(linha)
+        linha = QHBoxLayout()
+        linha.addWidget(self.testar_modelo)
+        linha.addWidget(self.res_modelo, 1)
+        v.addLayout(linha)
+        v.addWidget(_aviso("Trocar de IA não apaga a memória: ela fica no seu PC, e o que importa vai junto com cada "
+                           "pergunta. O Claude roda na nuvem, então essa parte sai do seu PC. A chave é criada em "
+                           "platform.claude.com e fica no cofre de credenciais do Windows."))
+        v.addStretch()
+        self._estado_da_chave()
+
+    def _estado_da_chave(self):
+        self.chave.setPlaceholderText("Guardada. Cole outra para trocar" if chaves.ler("claude")
+                                      else "Nenhuma guardada. Cole aqui")
 
     def _memoria(self, pagina):
         v = QVBoxLayout(pagina)
@@ -206,13 +217,12 @@ class Painel(QDialog):
     def _preencher(self, cfg):
         g, m, v, vis = cfg["geral"], cfg["modelo"], cfg["voz"], cfg["visual"]
         for campo, valor in ((self.nome, g["nome_do_astro"]), (self.chamar, g["como_me_chamar"]),
-                             (self.cidade, g["cidade"]), (self.ollama, m["ollama_nome"]),
-                             (self.claude, m["claude_nome"]), (self.destaque, vis["destaque"])):
+                             (self.cidade, g["cidade"]), (self.destaque, vis["destaque"])):
             campo.setText(valor)
-        for caixa, valor in ((self.em_uso, m["em_uso"]), (self.voz, v["voz"]), (self.microfone, v["microfone"]),
+        self.ias[m["em_uso"]].setChecked(True)
+        for caixa, valor in ((self.voz, v["voz"]), (self.microfone, v["microfone"]),
                              (self.ouvido, v["ouvido"]), (self.tema, vis["tema"]), (self.posicao, vis["posicao"])):
             self._escolher(caixa, valor)
-        self.contexto.setValue(m["ollama_contexto"])
         self.falar.setChecked(v["falar"])
         self.velocidade.setValue(round(v["velocidade"] * 100))
         self.volume.setValue(round(v["volume"] * 100))
@@ -226,8 +236,7 @@ class Painel(QDialog):
         novo = copy.deepcopy(self.orq.cfg)
         novo["geral"].update(nome_do_astro=self.nome.text().strip(), como_me_chamar=self.chamar.text().strip(),
                              cidade=self.cidade.text().strip())
-        novo["modelo"].update(em_uso=self.em_uso.currentData(), ollama_nome=self.ollama.text().strip(),
-                              ollama_contexto=self.contexto.value(), claude_nome=self.claude.text().strip())
+        novo["modelo"]["em_uso"] = next(codigo for codigo, botao in self.ias.items() if botao.isChecked())
         novo["voz"].update(falar=self.falar.isChecked(), voz=self.voz.currentData(),
                            velocidade=self.velocidade.value() / 100, volume=self.volume.value() / 100,
                            microfone=self.microfone.currentData(), ouvido=self.ouvido.currentData())
@@ -246,20 +255,24 @@ class Painel(QDialog):
         novo = self.valores()
         achados = erros(novo)
         if achados:
-            abas = {"geral": 0, "voz": 1, "modelo": 2, "ferramentas": 4, "visual": 5}
+            abas = {"modelo": 0, "geral": 1, "voz": 2, "ferramentas": 4, "visual": 5}
             self.abas.setCurrentIndex(abas[achados[0][0].split(".")[0]])
             return self._dizer(achados[0][1], erro=True)
         try:
             if self.chave.text().strip():
                 chaves.salvar("claude", self.chave.text().strip())
                 self.chave.clear()
-            if not self.orq.aplicar(novo):
-                return self._dizer("A nuvem não foi ativada, então nada mudou.")
+                self._estado_da_chave()
+            autorizou = self.orq.aplicar(novo)
         except Exception as erro:
             return self._dizer(f"Não consegui salvar: {erro}", erro=True)
         self.setStyleSheet(Tema(self.orq.cfg["visual"]).estilo())
         self.mudou.emit()
-        self._dizer("Salvo. As mudanças já estão valendo.")
+        self.ias[self.orq.cfg["modelo"]["em_uso"]].setChecked(True)
+        if autorizou:
+            self._dizer("Salvo. As mudanças já estão valendo.")
+        else:
+            self._dizer("Salvei os outros ajustes, mas o Claude continua desligado.")
 
     # ---------- botões ----------
     def _em_segundo_plano(self, qual, botao, funcao):
@@ -297,12 +310,15 @@ class Painel(QDialog):
         self._em_segundo_plano("voz", self.testar_voz, falar)
 
     def _testar_modelo(self):
+        if self.chave.text().strip():
+            return self.res_modelo.setText("Salve a chave antes de testar.")
         novo = self.valores()
         self.res_modelo.setText("Testando...")
         self._em_segundo_plano("modelo", self.testar_modelo, lambda: self.orq.testar_modelo(novo))
 
     def _apagar_chave(self):
         chaves.apagar("claude")
+        self._estado_da_chave()
         self.res_modelo.setText("Chave apagada do cofre do Windows.")
 
     def _listar_conversas(self):

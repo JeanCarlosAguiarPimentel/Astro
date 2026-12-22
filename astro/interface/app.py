@@ -73,7 +73,7 @@ class Trabalho(threading.Thread):
             audio = self.ouvido.gravar(self.cancelado, voz["microfone"])
         except Exception:
             logging.exception("microfone")
-            return self.avisar("Não consegui usar o microfone. Confira a aba Voz do painel, ou clique com o "
+            return self.avisar("Não consegui usar o microfone. Confira a aba Voz do orquestrador, ou clique com o "
                                "botão direito na barra para digitar.")
         if audio is None:
             return ""
@@ -194,13 +194,15 @@ def rodar(orq):
         m.setStyleSheet(barra.tema.estilo())
         m.addAction("Falar", lambda: trabalho.pedir(None))
         m.addAction("Digitar", digitar)
-        m.addAction("Painel de ajustes", abrir_painel)
+        m.addAction("Orquestrador do Astro", abrir_painel)
         m.addSeparator()
         m.addAction("Sair", app.quit)
         m.exec(evento.globalPos())
 
     barra.contextMenuEvent = menu
     barra.show()
+    if not orq.config.arquivo.exists():        # primeira vez: já abre para ligar a IA
+        abrir_painel()
     trabalho.start()
     codigo = app.exec()
     trabalho.encerrar()

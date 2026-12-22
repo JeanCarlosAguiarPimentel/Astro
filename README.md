@@ -3,7 +3,7 @@
 Assistente pessoal que roda no seu PC. Ele fica em uma barra no topo da tela, ouve, responde em voz alta, lembra do que
 você contou e guarda tudo em notas que você abre no Obsidian.
 
-- **Seu:** o histórico, as notas e a voz ficam no seu computador.
+- **Seu:** o histórico, as notas e a voz ficam no seu computador. Só o necessário para cada resposta vai para a IA.
 - **Seguro:** ele só faz o que está em uma lista. Não abre programas, não roda comandos e não lê seus outros arquivos.
 - **Troca de IA sem esquecer:** a memória é do Astro, não do modelo.
 
@@ -12,7 +12,7 @@ você contou e guarda tudo em notas que você abre no Obsidian.
 1. [Compatibilidade](#compatibilidade)
 2. [Instalar](#instalar)
 3. [Usar](#usar)
-4. [Painel de ajustes](#painel-de-ajustes)
+4. [Orquestrador do Astro](#orquestrador-do-astro)
 5. [Onde ficam os seus dados](#onde-ficam-os-seus-dados)
 6. [Segurança](#segurança)
 7. [Como funciona por dentro](#como-funciona-por-dentro)
@@ -29,24 +29,19 @@ você contou e guarda tudo em notas que você abre no Obsidian.
 | macOS | Não testado |
 | Celular e Windows em ARM | Não funciona |
 | Python | 3.12, 3.13 ou 3.14 (recomendado: 3.13) |
-| Internet | Na instalação, no clima e nas notícias. O resto funciona sem ela quando a IA é local |
+| Internet | Na instalação, na conversa com o Claude, no clima e nas notícias. Os outros comandos prontos funcionam sem ela |
 
-A IA local é a parte que mais pesa. Com 8 GB de memória, use o modelo padrão, `qwen3.5:4b`. Com 16 GB, dá para tentar o
-`qwen3.5:9b`, que responde melhor. Sem IA nenhuma, os comandos prontos continuam funcionando.
+A IA roda na nuvem, então o seu PC só precisa dar conta da tela e da voz. Sem IA nenhuma, os comandos prontos continuam
+funcionando.
 
 ## Instalar
 
 1. Instale o [Python 3.13](https://www.python.org/downloads/).
 2. Baixe este projeto: botão verde **Code**, depois **Download ZIP**, e extraia. Se usa o PyCharm, basta **Git > Pull**.
 3. Dê dois cliques em `INSTALAR.bat`. Ele baixa os componentes e a voz, e pode demorar.
-4. Para conversar livremente, instale o [Ollama](https://ollama.com/download) e, no terminal, rode:
-
-   ```
-   ollama pull qwen3.5:4b
-   ```
-
-5. Dê dois cliques em `INICIAR.bat`. A barra aparece no topo da tela.
-6. Clique na barra com o botão direito, abra **Painel de ajustes** e escreva o seu nome e a sua cidade.
+4. Dê dois cliques em `INICIAR.bat`. A barra aparece no topo da tela e, na primeira vez, o **Orquestrador do Astro** abre.
+5. Na aba **IA**, ligue o Claude (veja [Ligar o Claude](#ligar-o-claude)). Na aba **Geral**, escreva o seu nome e a sua
+   cidade. Clique em **Salvar**.
 
 Para ver as notas, abra o [Obsidian](https://obsidian.md/), escolha **Abrir pasta como cofre** e aponte para
 `C:\Users\<você>\AstroDados\cofre`. O Obsidian é opcional: as notas são arquivos de texto comuns.
@@ -77,28 +72,42 @@ Prefere texto? No terminal, dentro da pasta do projeto:
 .venv\Scripts\python main.py --terminal
 ```
 
-Lá, `/modelo claude`, `/modelo ollama` e `/modelo sem_ia` trocam a IA, e `/ajuda` mostra o resto.
+Lá, `/ia` mostra as IAs, `/ia claude-sonnet-5-6` troca, e `/ajuda` mostra o resto.
 
-## Painel de ajustes
+## Orquestrador do Astro
 
-Botão direito na barra, **Painel de ajustes**. As mudanças valem assim que você salva.
+É o lugar único para comandar o Astro. Botão direito na barra, **Orquestrador do Astro**. As mudanças valem assim que você
+salva.
 
 | Aba | O que você ajusta |
 |---|---|
+| IA | Qual IA ele usa, chave do Claude, teste de conexão |
 | Geral | Nome do assistente, como ele chama você, cidade |
 | Voz | Falar ou não, voz, velocidade, volume, microfone, precisão ao ouvir |
-| Modelo | IA em uso, nome do modelo, chave do Claude, teste de conexão |
 | Memória | Busca no histórico, apagar uma conversa, cópia de segurança |
 | Permissões | Ligar e desligar cada função e ver tudo que foi pedido, permitido e negado |
 | Visual | Tema, cor, tamanho e posição da barra |
 
-### Usar o Claude (opcional e pago)
+### Escolher a IA
 
-O Claude roda na nuvem: ao ativá-lo, a conversa, o seu perfil e as notas ligadas a cada pergunta são enviados para a
-Anthropic. O Astro pede a sua confirmação antes.
+| IA | Quando usar |
+|---|---|
+| Claude Opus 5.6 (padrão) | O mais inteligente dos três e o que mais gasta |
+| Claude Sonnet 5.6 | Equilíbrio entre inteligência e gasto |
+| Claude Haiku 5.5 | O mais simples e o que menos gasta |
+| Sem IA | Grátis e sem enviar a conversa. Só entende os comandos prontos |
+
+A memória é a mesma em todas.
+
+### Ligar o Claude
+
+O Claude roda na nuvem e é pago por uso, com cobrança separada da assinatura do claude.ai. Ao ativá-lo, a conversa, o seu
+perfil, os fatos guardados e as notas ligadas a cada pergunta são enviados para a Anthropic. O Astro pede a sua
+confirmação antes.
 
 Para entrar: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
-Outra opção é colar uma chave da API na aba **Modelo**: ela fica no cofre de credenciais do Windows, nunca em um arquivo.
+Outra opção é colar uma chave da API na aba **IA**: crie a chave em
+[platform.claude.com](https://platform.claude.com), cole, clique em **Salvar** e depois em **Testar conexão**. Ela fica no cofre de credenciais do Windows, nunca em um arquivo.
 
 ## Onde ficam os seus dados
 
@@ -114,7 +123,7 @@ AstroDados/
     Diario/          uma nota por dia, com o que aconteceu
     .lixeira/        versões antigas de notas apagadas ou reescritas
   astro.db           o histórico completo: mensagens, ações e resumos
-  config.json        os ajustes do painel
+  config.json        os ajustes do orquestrador
   modelos_voz/       os modelos de ouvir e falar
   copias/            cópias de segurança
   erros.log          só falhas do programa
@@ -131,7 +140,8 @@ Para usar outra pasta, crie a variável de ambiente `ASTRO_DADOS` com o caminho.
 | Ouvir, quando você clica | Ativar a IA na nuvem | Ler senhas, navegador, e-mail ou registro do Windows |
 
 - **A IA só pede.** Quem decide é a guarda, em código. O que não está na lista é negado, venha o pedido de onde vier.
-- **Sites:** as funções só acessam Open-Meteo e G1. A instalação também baixa de PyPI e Hugging Face.
+- **Sites:** as funções só acessam Open-Meteo e G1, e não têm como enviar textos ou arquivos. A conversa vai para a
+  Anthropic, só com o Claude ligado. A instalação também baixa de PyPI e Hugging Face.
 - **Filtro:** CPF, cartão, senha e chaves são trocados por um aviso antes de salvar ou enviar. Ele não pega tudo: evite
   ditar esses dados.
 - **Limite:** o histórico e as notas não são criptografados. Quem entrar na sua conta do Windows consegue lê-los.
@@ -176,7 +186,7 @@ limite do modelo, a parte antiga é resumida, e as mensagens originais continuam
 | `astro/modelos/` | Um arquivo para cada IA |
 | `astro/ferramentas/` | Hora, clima, notícias, tarefas e notas |
 | `astro/voz/` | Ouvir (faster-whisper), falar (Piper) e a instalação |
-| `astro/interface/` | Terminal, barra, painel e `tema.json`, com as cores |
+| `astro/interface/` | Terminal, barra, o orquestrador (`painel.py`) e `tema.json`, com as cores |
 | `testes/` | O que garante que uma mudança não quebrou o resto |
 
 A pasta `laboratorio/` guarda as notas de estudo que deram origem ao projeto. O Astro não usa essa pasta.
@@ -200,9 +210,9 @@ Rode os testes antes e depois de mexer:
 
 | O que aparece | O que fazer |
 |---|---|
-| "O Ollama não está aberto" | Abra o Ollama pelo menu Iniciar |
-| "O modelo ... não está no seu PC" | Rode o comando `ollama pull` que aparece na mensagem |
-| A resposta demora muito | Use um modelo menor na aba **Modelo**, ou diminua "Texto por vez" |
+| "Falta ligar o Claude" | No orquestrador, aba **IA**, cole a chave, salve e confirme |
+| "A chave do Claude não foi aceita" | Crie outra chave em platform.claude.com e troque na aba **IA** |
+| "O Claude recusou o pedido" | A mensagem traz o motivo. Se falar em crédito, confira o saldo em platform.claude.com |
 | "A voz ainda não foi instalada" | Rode o `INSTALAR.bat` de novo, com internet |
 | "Não consegui usar o microfone" | No Windows: Configurações, Privacidade e segurança, Microfone, e permita aplicativos da área de trabalho. Depois escolha o microfone na aba **Voz** |
 | O Windows avisa que o arquivo é desconhecido | Os `.bat` não têm assinatura digital. Você pode abri-los no Bloco de Notas e ler antes |
@@ -218,12 +228,11 @@ A aba **Memória** cria uma cópia do histórico, das notas e dos ajustes. Para 
 
 Para desinstalar:
 
-1. Na aba **Modelo**, apague a chave do Claude, se tiver guardado uma.
+1. Na aba **IA**, apague a chave do Claude, se tiver guardado uma.
 2. Feche o Astro pelo botão direito, em **Sair**, e apague a pasta do projeto.
 3. Apague `AstroDados`. Isso remove as notas e todo o histórico, então copie antes o que quiser guardar.
-4. Desinstale o Ollama em Configurações, Aplicativos, se não usar para mais nada.
 
 ## Componentes
 
-PySide6 (tela), faster-whisper (ouvir), Piper (falar), SQLite (histórico), Ollama e Claude (IA), Open-Meteo (clima) e
+PySide6 (tela), faster-whisper (ouvir), Piper (falar), SQLite (histórico), Claude (IA), Open-Meteo (clima) e
 G1 (notícias). O Piper usa a licença GPL-3.0: se um dia você distribuir o Astro como produto, leia essa licença antes.

@@ -6,7 +6,7 @@ import pytest
 from astro.formatos import ErroDoModelo, Pedido, Resposta
 from astro.modelos.falso import ModeloFalso
 from astro.nucleo.comandos import entender
-from astro.nucleo.configuracao import Configuracao, erros, padrao
+from astro.nucleo.configuracao import IAS, Configuracao, erros, padrao
 from astro.nucleo.orquestrador import criar_modelo
 from conftest import falas
 
@@ -127,15 +127,15 @@ def test_modelo_que_nao_para_de_pedir_acoes(criar):
 def test_modelo_fora_do_ar_nao_suja_o_contexto(criar):
     class Quebrado(ModeloFalso):
         def responder(self, pacote):
-            raise ErroDoModelo("O Ollama não está aberto.")
+            raise ErroDoModelo("Não consegui falar com o Claude.")
     orq = criar()
     bom = ModeloFalso()
     orq._criar_modelo = lambda cfg: Quebrado()
-    assert falas(orq, "primeira pergunta") == ["O Ollama não está aberto."]
+    assert falas(orq, "primeira pergunta") == ["Não consegui falar com o Claude."]
     assert falas(orq, "que horas são")[0].startswith("São")
     orq._criar_modelo = lambda cfg: bom
     falas(orq, "segunda pergunta")
-    assert "Ollama não está" not in " ".join(m.texto for m in bom.pacotes[-1].mensagens)
+    assert "Não consegui falar" not in " ".join(m.texto for m in bom.pacotes[-1].mensagens)
 
 
 def test_resumo_do_dia_segue_a_ordem_do_video(criar):
@@ -179,23 +179,46 @@ def test_dado_sensivel_nao_chega_ao_modelo_nem_ao_disco(criar, tmp_path):
 
 
 # ---------- configuração ----------
-def test_nuvem_so_com_confirmacao(criar):
+def test_claude_so_com_confirmacao(criar):
     orq = criar()
     novo = copy.deepcopy(orq.cfg)
-    novo["modelo"]["em_uso"] = "claude"
-    assert not orq.aplicar(novo) and orq.cfg["modelo"]["em_uso"] == "ollama"
+    novo["geral"]["cidade"] = "Recife"
+    assert novo["modelo"]["em_uso"] == "claude-opus-5-6"
+    assert not orq.aplicar(novo)                        # sem tela para perguntar, a resposta é não
+    assert not orq.cfg["modelo"]["nuvem_autorizada"] and orq.cfg["geral"]["cidade"] == "Recife"
     orq.confirmar = lambda pergunta: True
     assert orq.aplicar(novo) and orq.cfg["modelo"]["nuvem_autorizada"]
-    novo["modelo"]["em_uso"] = "ollama"
-    orq.aplicar(novo)
-    assert not orq.cfg["modelo"]["nuvem_autorizada"]    # voltar a usar pergunta de novo
+    orq.confirmar = lambda pergunta: pytest.fail("trocar entre modelos Claude não pergunta de novo")
+    novo = copy.deepcopy(orq.cfg)
+    novo["modelo"]["em_uso"] = "claude-haiku-5-5"
+    assert orq.aplicar(novo) and orq.cfg["modelo"]["em_uso"] == "claude-haiku-5-5"
+    novo["modelo"]["em_uso"] = "sem_ia"
+    assert orq.aplicar(novo) and not orq.cfg["modelo"]["nuvem_autorizada"]
+    novo["modelo"]["em_uso"] = "claude-opus-5-6"
+    orq.confirmar = lambda pergunta: False
+    assert not orq.aplicar(novo) and orq.cfg["modelo"]["em_uso"] == "sem_ia"
 
 
-def test_nuvem_no_arquivo_sem_autorizacao_e_recusada():
-    cfg = padrao()
-    cfg["modelo"]["em_uso"] = "claude"
-    with pytest.raises(ErroDoModelo):
-        criar_modelo(cfg)
+def test_claude_sem_autorizacao_explica_o_que_fazer():
+    with pytest.raises(ErroDoModelo, match="aba IA"):
+        criar_modelo(padrao())
+
+
+def test_cada_ia_da_lista_abre_o_modelo_certo(monkeypatch):
+    pytest.importorskip("anthropic")
+    from astro.seguranca import chaves
+    monkeypatch.setattr(chaves, "ler", lambda nome: "chave-de-teste")
+    for codigo in IAS:
+        cfg = padrao()
+        cfg["modelo"].update(em_uso=codigo, nuvem_autorizada=True)
+        assert criar_modelo(cfg).nome in (codigo, f"claude/{codigo}")
+
+
+def test_ajustes_da_versao_com_ollama_passam_para_o_claude(tmp_path):
+    (tmp_path / "config.json").write_text(json.dumps({"geral": {"cidade": "Recife"}, "modelo": {
+        "em_uso": "ollama", "ollama_nome": "qwen3.5:4b", "nuvem_autorizada": False}}))
+    cfg = Configuracao(tmp_path).dados
+    assert cfg["modelo"] == padrao()["modelo"] and cfg["geral"]["cidade"] == "Recife"
 
 
 def test_configuracao_estragada_volta_ao_padrao(tmp_path):
@@ -209,7 +232,7 @@ def test_configuracao_estragada_volta_ao_padrao(tmp_path):
 def test_valores_errados_nao_sao_salvos(tmp_path):
     cfg = padrao()
     cfg["visual"]["destaque"] = "verde"
-    cfg["modelo"]["ollama_nome"] = "qwen4:cloud"
-    assert {c for c, _ in erros(cfg)} == {"visual.destaque", "modelo.ollama_nome"}
+    cfg["modelo"]["em_uso"] = "ollama"
+    assert {c for c, _ in erros(cfg)} == {"visual.destaque", "modelo.em_uso"}
     with pytest.raises(ValueError):
         Configuracao(tmp_path).salvar(cfg)

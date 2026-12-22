@@ -21,19 +21,16 @@ FORA_DAS_REGRAS = "Isso eu não faço: por segurança, não abro programas nem m
 
 def criar_modelo(cfg):
     m = cfg["modelo"]
-    if m["em_uso"] == "ollama":
-        from astro.modelos.ollama import ModeloOllama
-        return ModeloOllama(m["ollama_nome"], m["ollama_contexto"], rede.baixar)
-    if m["em_uso"] == "claude":
-        if not m["nuvem_autorizada"]:
-            raise ErroDoModelo("O modelo na nuvem ainda não foi autorizado. Ative no painel, na aba Modelo.")
-        try:
-            from astro.modelos.claude import ModeloClaude
-        except ImportError:
-            raise ErroDoModelo("Falta instalar o componente do Claude. Rode o INSTALAR.bat de novo.") from None
-        return ModeloClaude(m["claude_nome"], chaves.ler("claude"))
-    from astro.modelos.falso import ModeloFalso
-    return ModeloFalso()
+    if m["em_uso"] == "sem_ia":
+        from astro.modelos.falso import ModeloFalso
+        return ModeloFalso()
+    if not m["nuvem_autorizada"]:
+        raise ErroDoModelo("Falta ligar o Claude. Abra o orquestrador, cole a sua chave na aba IA e salve.")
+    try:
+        from astro.modelos.claude import ModeloClaude
+    except ImportError:
+        raise ErroDoModelo("Falta instalar o componente do Claude. Rode o INSTALAR.bat de novo.") from None
+    return ModeloClaude(m["em_uso"], chaves.ler("claude"))
 
 
 class Orquestrador:
@@ -160,7 +157,7 @@ class Orquestrador:
         if decisao == NEGADA or ferramenta is None:
             decisao = NEGADA
             if nome in self.cfg["ferramentas"]["desligadas"]:
-                r = Resultado("Essa função está desligada no painel, na aba Permissões.")
+                r = Resultado("Essa função está desligada no orquestrador, na aba Permissões.")
             else:
                 r = Resultado(FORA_DAS_REGRAS)
         elif (faltou := self._conferir(ferramenta, argumentos)):
@@ -192,23 +189,23 @@ class Orquestrador:
                 return f"Faltou informar: {nome}."
         return ""
 
-    # ---------- usado pelo painel e pelo terminal ----------
+    # ---------- usado pelo painel do orquestrador e pelo terminal ----------
     def aplicar(self, novo):
-        """Salva os ajustes. Passar para a nuvem sempre pede a sua confirmação."""
-        novo = copy.deepcopy(novo)
-        era_nuvem = self.cfg["modelo"]["em_uso"] == "claude" and self.cfg["modelo"]["nuvem_autorizada"]
-        if novo["modelo"]["em_uso"] != "claude":
+        """Salva os ajustes. Devolve False se a pessoa não autorizou o Claude; o resto é salvo mesmo assim."""
+        novo, autorizou = copy.deepcopy(novo), True
+        if novo["modelo"]["em_uso"] == "sem_ia":
             novo["modelo"]["nuvem_autorizada"] = False
-        elif not era_nuvem:
-            sim = self.confirmar("O Claude roda na nuvem e é pago por uso. A conversa, o seu perfil e as notas "
-                                 "ligadas a cada pergunta serão enviados para a Anthropic.\n\nQuer ativar?")
-            self.banco.registrar(self.conversa, "ativar_nuvem", {"modelo": novo["modelo"]["claude_nome"]},
-                                 "confirmada por você" if sim else "recusada por você", "")
-            if not sim:
-                return False
-            novo["modelo"]["nuvem_autorizada"] = True
+        elif not self.cfg["modelo"]["nuvem_autorizada"]:
+            autorizou = self.confirmar(
+                "O Claude roda na nuvem e é pago por uso. A conversa, o seu perfil, os fatos guardados e as notas "
+                "ligadas a cada pergunta serão enviados para a Anthropic.\n\nQuer ativar?")
+            self.banco.registrar(self.conversa, "ativar_nuvem", {"modelo": novo["modelo"]["em_uso"]},
+                                 "confirmada por você" if autorizou else "recusada por você", "")
+            novo["modelo"]["nuvem_autorizada"] = autorizou
+            if not autorizou:
+                novo["modelo"]["em_uso"] = self.cfg["modelo"]["em_uso"]
         self.config.salvar(novo)
-        return True
+        return autorizou
 
     def apagar_conversa(self, conversa):
         if not self.confirmar("Apagar esta conversa do histórico e do diário? Não dá para desfazer. "

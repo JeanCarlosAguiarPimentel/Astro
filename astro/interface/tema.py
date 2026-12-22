@@ -42,6 +42,10 @@ class Tema:
         QPushButton:hover, QPushButton:focus {{ border-color: {c['destaque']}; }}
         QPushButton#principal {{ background: {c['destaque']}; color: {self.sobre_destaque()}; font-weight: 600; }}
         QPushButton:disabled {{ color: {c['apagado']}; }}
+        QRadioButton {{ font-size: 15px; font-weight: 600; padding-top: 8px; spacing: 10px; }}
+        QRadioButton::indicator {{ width: 14px; height: 14px; border-radius: 9px; border: 2px solid {c['apagado']}; }}
+        QRadioButton::indicator:checked {{ background: {c['destaque']}; border-color: {c['destaque']}; }}
+        QRadioButton:focus {{ color: {c['destaque']}; }}
         QLabel#aviso {{ color: {c['apagado']}; }}
         QLabel#erro {{ color: {c['alerta']}; }}
         QSlider::groove:horizontal {{ height: 4px; background: {c['borda']}; border-radius: 2px; }}

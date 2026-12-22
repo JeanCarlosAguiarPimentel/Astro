@@ -50,7 +50,7 @@ def criar(baixar, cidade_padrao):
     def ver_clima(cidade=""):
         cidade = cidade.strip() or cidade_padrao()
         if not cidade:
-            return Resultado("Diga a cidade, ou escreva a sua no painel, na aba Geral.")
+            return Resultado("Diga a cidade, ou escreva a sua no orquestrador, na aba Geral.")
         nome, _, estado = cidade.partition(",")
         q = urllib.parse.urlencode({"name": nome.strip(), "count": 10, "language": "pt"})
         achados = json.loads(baixar(f"https://geocoding-api.open-meteo.com/v1/search?{q}")).get("results")

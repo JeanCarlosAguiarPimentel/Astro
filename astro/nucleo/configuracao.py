@@ -1,4 +1,4 @@
-"""CONFIGURAÇÃO: os ajustes do painel, em AstroDados/config.json. Nunca guarda chaves."""
+"""CONFIGURAÇÃO: os ajustes do orquestrador, em AstroDados/config.json. Nunca guarda chaves."""
 import copy
 import json
 import os
@@ -7,12 +7,17 @@ from pathlib import Path
 
 VOZES = {"pt_BR-cadu-medium": "Cadu", "pt_BR-jeff-medium": "Jeff"}
 OUVIDOS = ("tiny", "base", "small", "medium")
-MODELOS = {"ollama": "Ollama (no seu PC, grátis)", "claude": "Claude (na nuvem, pago)", "sem_ia": "Sem IA"}
+# As IAs que o orquestrador oferece: código, (nome, explicação). Para acrescentar uma, veja astro/modelos/__init__.py
+IAS = {
+    "claude-opus-5-6": ("Claude Opus 5.6", "O mais inteligente dos três e o que mais gasta."),
+    "claude-sonnet-5-6": ("Claude Sonnet 5.6", "Equilíbrio entre inteligência e gasto."),
+    "claude-haiku-5-5": ("Claude Haiku 5.5", "O mais simples e o que menos gasta."),
+    "sem_ia": ("Sem IA", "Grátis e sem enviar a conversa. Só entende os comandos prontos."),
+}
 
 PADRAO = {
     "geral": {"nome_do_astro": "Astro", "como_me_chamar": "", "cidade": ""},
-    "modelo": {"em_uso": "ollama", "ollama_nome": "qwen3.5:4b", "ollama_contexto": 8192,
-               "claude_nome": "claude-opus-5-6", "nuvem_autorizada": False},
+    "modelo": {"em_uso": "claude-opus-5-6", "nuvem_autorizada": False},
     "voz": {"falar": True, "voz": "pt_BR-cadu-medium", "velocidade": 1.0, "volume": 1.0,
             "microfone": "", "ouvido": "small"},
     "ferramentas": {"desligadas": []},
@@ -40,13 +45,7 @@ REGRAS = {
     "geral.nome_do_astro": (_texto(30, vazio=False), "O nome precisa ter de 1 a 30 letras."),
     "geral.como_me_chamar": (_texto(40), "Use até 40 letras."),
     "geral.cidade": (_texto(80), "Use até 80 letras."),
-    "modelo.em_uso": (_um_de(MODELOS), "Modelo desconhecido."),
-    "modelo.ollama_nome": (lambda v: isinstance(v, str) and re.fullmatch(r"[\w./:-]{1,100}", v)
-                           and not re.search(r"[-:]cloud$", v.lower()),
-                           "Nome de modelo do Ollama inválido. Os que terminam em 'cloud' rodam na nuvem."),
-    "modelo.ollama_contexto": (lambda v: type(v) is int and 4096 <= v <= 131072, "Use de 4096 a 131072."),
-    "modelo.claude_nome": (lambda v: isinstance(v, str) and re.fullmatch(r"claude-[\w.-]{1,60}", v),
-                           "O nome do modelo começa com 'claude-'."),
+    "modelo.em_uso": (_um_de(IAS), "IA desconhecida."),
     "modelo.nuvem_autorizada": (_sim_nao, "Valor inválido."),
     "voz.falar": (_sim_nao, "Valor inválido."),
     "voz.voz": (_um_de(VOZES), "Voz desconhecida."),

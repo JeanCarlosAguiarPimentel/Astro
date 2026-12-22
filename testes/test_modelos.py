@@ -1,11 +1,10 @@
-"""Os adaptadores contra respostas no formato real de cada serviço, sem custo."""
+"""O adaptador do Claude contra respostas no formato real, sem custo."""
 import json
 from types import SimpleNamespace as Obj
 
 import pytest
 
 from astro.formatos import ErroDoModelo, Ferramenta, Mensagem, Pacote, Resultado
-from astro.modelos.ollama import ModeloOllama
 
 HORA = Ferramenta("ver_hora", "Diz a hora.", lambda: Resultado("São 10:00."))
 
@@ -13,36 +12,6 @@ HORA = Ferramenta("ver_hora", "Diz a hora.", lambda: Resultado("São 10:00."))
 def pacote():
     return Pacote("instruções", [Mensagem("usuario", "oi"), Mensagem("astro", "olá"), Mensagem("usuario", "que horas?")],
                   [HORA])
-
-
-def test_ollama_conversa_com_ferramenta():
-    enviados = []
-    respostas = [{"message": {"role": "assistant", "content": "", "tool_calls": [
-        {"function": {"name": "ver_hora", "arguments": {}}}]}},
-        {"message": {"role": "assistant", "content": "<think>hum</think>São dez horas."}}]
-
-    def baixar(url, dados=None, tempo=0):
-        enviados.append((url, json.loads(dados)))
-        return json.dumps(respostas.pop(0)).encode()
-    m, p = ModeloOllama("qwen3.5:4b", 8192, baixar), pacote()
-    r = m.responder(p)
-    assert r.pedidos[0].nome == "ver_hora"
-    p.passos.append((r, ["São 10:00."]))
-    assert m.responder(p).texto == "São dez horas."
-    url, corpo = enviados[-1]
-    assert url == "http://127.0.0.1:11434/api/chat" and corpo["options"]["num_ctx"] == 8192
-    assert [x["role"] for x in corpo["messages"]] == ["system", "user", "assistant", "user", "assistant", "tool"]
-    assert corpo["messages"][-1] == {"role": "tool", "tool_name": "ver_hora", "content": "São 10:00."}
-
-
-def test_ollama_fechado_e_modelo_na_nuvem():
-    def baixar(*a, **k):
-        raise ConnectionRefusedError
-    with pytest.raises(ErroDoModelo, match="não está aberto"):
-        ModeloOllama("qwen3.5:4b", 8192, baixar).responder(pacote())
-    for nome in ("gpt-oss:120b-cloud", "qwen4:cloud"):
-        with pytest.raises(ErroDoModelo):
-            ModeloOllama(nome, 8192, baixar)
 
 
 def test_claude_conversa_com_ferramenta():
@@ -72,7 +41,7 @@ def test_claude_com_o_sdk_de_verdade():
     import http.server
     import threading
     from astro.modelos.claude import ModeloClaude
-    recebidos, codigos = [], [200, 401]
+    recebidos, codigos = [], [200, 200, 401]
 
     class Servidor(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
@@ -96,6 +65,8 @@ def test_claude_com_o_sdk_de_verdade():
         m = ModeloClaude("claude-opus-5-6", cliente=cliente)
         assert m.responder(pacote()).texto == "Oi!"
         assert recebidos[0]["fallbacks"] == "default" and recebidos[0]["tools"][0]["name"] == "ver_hora"
+        assert ModeloClaude("claude-haiku-5-5", cliente=cliente).responder(pacote()).texto == "Oi!"
+        assert "fallbacks" not in recebidos[1]           # o Haiku não aceita essa opção
         with pytest.raises(ErroDoModelo, match="chave"):
             m.responder(pacote())
     finally:

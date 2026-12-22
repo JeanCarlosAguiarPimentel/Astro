@@ -51,8 +51,8 @@ def test_sites_proibidos(url):
         rede.baixar(url)
 
 
-def test_ferramenta_nao_envia_dados_para_sites():
-    with pytest.raises(AcaoNegada):
+def test_ferramenta_nao_tem_como_enviar_dados():
+    with pytest.raises(TypeError):
         rede.baixar("https://g1.globo.com/", dados=b"segredo")
 
 
