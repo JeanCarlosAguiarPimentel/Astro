@@ -1,0 +1,13 @@
+{
+  "fonte": "Segoe UI",
+  "escuro": {
+    "fundo": "#08080a", "cartao": "#1a1b20", "botao": "#26272e", "borda": "#3a3c46",
+    "texto": "#ffffff", "apagado": "#a9adb8",
+    "destaque": "#a6ff2e", "azul": "#5db7ff", "alerta": "#ff5a5a", "amarelo": "#f5c400", "nuvem": "#d5d7ea"
+  },
+  "claro": {
+    "fundo": "#f7f8fa", "cartao": "#e8eaef", "botao": "#dde0e7", "borda": "#c3c8d2",
+    "texto": "#15161a", "apagado": "#565c69",
+    "destaque": "#2f7d00", "azul": "#0b67b2", "alerta": "#c62828", "amarelo": "#d69e00", "nuvem": "#8f97a8"
+  }
+}
