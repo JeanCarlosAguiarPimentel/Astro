@@ -10,14 +10,12 @@ def listar_notas(pasta):
     return nomes
 
 
-def ler_notas(conteudo):
-    notas = []
-
-    for arquivo in conteudo("laboratorio/estudos.md"):
-        return arquivo.read_text(encoding="utf-8")
-
-    return conteudo
+def ler_nota(arquivo):
+    return arquivo.read_text(encoding="utf-8")
 
 
-pasta = Path(__file__).resolve().parent / "laboratorio/estudos.md"
-print(conteudo)
+pasta = Path(__file__).resolve().parent / "laboratorio"
+
+for nome in listar_notas(pasta):
+    print("===", nome, "===")
+    print(ler_nota(pasta / nome))
